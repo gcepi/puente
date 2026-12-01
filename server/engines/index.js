@@ -56,7 +56,7 @@ export function withBackupVoice(primary, backup, onFallback) {
  * @param {{caption:Function, audio:Function, error:Function}} hooks
  * @param {'en-es'|'es-en'} direction en-es = the briefing; es-en = a reply from the team
  */
-export function createEngine(name, hooks, direction = 'en-es', { oneOnOne = false } = {}) {
+export function createEngine(name, hooks, direction = 'en-es', { oneOnOne = false, captionsOnly = false } = {}) {
   const [src, dst] = direction.split('-');
   if (name === 'turn') {
     // One OpenAI key does it all; Claude translates instead if an Anthropic key is set.
@@ -82,7 +82,7 @@ export function createEngine(name, hooks, direction = 'en-es', { oneOnOne = fals
           log: (m) => console.log(`[transcribe] ${m}`),
         }),
         translate,
-        speak: voiceFor(dst, hooks),
+        speak: captionsOnly ? null : voiceFor(dst, hooks),
       },
       { src, dst, speed: config.ttsSpeed }
     );
@@ -96,7 +96,7 @@ export function createEngine(name, hooks, direction = 'en-es', { oneOnOne = fals
     });
   }
   if (name === 'pipeline') {
-    const speak =
+    const speak = captionsOnly ? null :
       config.ttsProvider === 'openai'
         ? createOpenAiTts({ apiKey: config.openaiKey, model: config.openaiTtsModel, voice: config.openaiTtsVoice, language: dst })
         : elevenVoiceFor(dst);
@@ -121,5 +121,5 @@ export function createEngine(name, hooks, direction = 'en-es', { oneOnOne = fals
       { maxPhraseWords: config.maxPhraseWords, src, dst }
     );
   }
-  return new MockEngine(hooks, direction);
+  return new MockEngine(hooks, direction, captionsOnly);
 }

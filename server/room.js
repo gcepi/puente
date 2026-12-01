@@ -17,18 +17,22 @@ function newCode() {
   }
 }
 
-export function createRoom(engineName = config.engine) {
+export function createRoom(engineName = config.engine, replyOutput = 'voice') {
   if (config.roomCode) {
     // Standing room: reuse the live one so connected listeners stay put.
     const existing = rooms.get(config.roomCode);
     if (existing && !existing.ended) {
+      if (existing.replyOutput !== replyOutput && (existing.host || existing.listeners.size || existing.engine)) {
+        return null; // Changing a live standing meeting would interrupt its participants.
+      }
+      existing.replyOutput = replyOutput;
       if (!existing.engine) existing.engineName = engineName;
       return existing;
     }
     if (existing) rooms.delete(config.roomCode);
   }
   const code = config.roomCode || newCode();
-  const room = new Room(code, crypto.randomBytes(16).toString('hex'), engineName);
+  const room = new Room(code, crypto.randomBytes(16).toString('hex'), engineName, replyOutput);
   rooms.set(room.code, room);
   return room;
 }
@@ -39,9 +43,10 @@ const send = (ws, obj) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stri
 const hostLineId = (generation, id) => `h${generation}-${id}`;
 
 class Room {
-  constructor(code, hostToken, engineName) {
+  constructor(code, hostToken, engineName, replyOutput) {
     this.code = code;
     this.hostToken = hostToken;
+    this.replyOutput = replyOutput;
     this.engineName = engineName;
     this.host = null;
     this.listeners = new Map(); // ws -> { name, audio }
@@ -280,7 +285,8 @@ class Room {
           send(this.host, { t: 'error', message: `Reply: ${message}` });
         }),
       },
-      'es-en'
+      'es-en',
+      { captionsOnly: this.replyOutput === 'text' }
     );
     engine.setMode('ptt');
     engine.start();
@@ -342,6 +348,7 @@ class Room {
       live: !!this.engine,
       mode: this.mode,
       engine: this.engineName,
+      replyOutput: this.replyOutput,
       hostConnected: !!this.host,
       floor: this.reply?.name ?? null,
     });

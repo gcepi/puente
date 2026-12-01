@@ -16,17 +16,19 @@
   <main id="setup" class="center">
     <form class="card" id="setupForm">
       <h1 class="brand">Pu<span>e</span>nte</h1>
-      <p class="sub">Hold to talk, let go, and the team hears it in Spanish.</p>
-      <label>Mode
-        <select id="engine"></select>
-      </label>
-      <p class="small" id="engineNote"></p>
+      <p class="sub">Choose your meeting.</p>
+      <a class="btn secondary" href="/solo">One-on-one on this phone</a>
+      <details>
+        <summary>Group settings</summary>
+        <label>Translation engine<select id="engine"></select></label>
+        <p class="small" id="engineNote"></p>
+      </details>
       <label id="passWrap" class="hidden">Host passcode
         <input id="passcode" type="password" autocomplete="current-password" />
       </label>
-      <button class="btn" type="submit">Start session</button>
+      <button class="btn" type="submit" value="voice">Group · Two-way voice</button>
+      <button class="btn secondary" type="submit" value="text">Group · Spanish voice, English text</button>
       <p class="err" id="setupErr"></p>
-      <a class="tip" href="/solo">One-on-one on this phone</a>
     </form>
   </main>
 

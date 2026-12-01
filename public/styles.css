@@ -49,6 +49,7 @@ input, select {
   background: var(--accent); color: var(--accent-ink);
 }
 .btn.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+a.btn { text-align: center; text-decoration: none; }
 .btn:disabled { opacity: 0.5; }
 .tip { font-size: 14px; color: var(--muted); margin: 0; }
 .err { color: var(--live); font-size: 15px; margin: 0; min-height: 1em; }

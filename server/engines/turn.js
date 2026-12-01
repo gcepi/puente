@@ -202,6 +202,27 @@ export class TurnEngine {
     this.hooks.caption({ lang: this.src, id, text, final: true });
     stats.words = (text.match(/[\p{L}\p{N}']+/gu) ?? []).length;
 
+    if (!this.deps.speak) {
+      let partial = '';
+      const caption = (value, final) => {
+        if (!turn.expired) this.hooks.caption({ id, lang: this.dst, text: value, final });
+      };
+      try {
+        const out = await this.deps.translate(text, this.context.slice(-4), (delta) => {
+          partial += delta;
+          caption(partial, false);
+        });
+        if (turn.expired) return;
+        caption(out, true);
+        this.context.push({ src: text, dst: out });
+        this.hooks.stats?.({ id, ...stats });
+      } catch (error) {
+        caption('(no translation)', true);
+        throw error;
+      }
+      return;
+    }
+
     // Translate the whole turn as a stream. Each finished sentence starts its voice right away
     // (up to 3 in parallel) and is sent in order once fully generated, so playback never stutters.
     let speech = Promise.resolve();

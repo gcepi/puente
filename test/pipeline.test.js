@@ -42,10 +42,10 @@ function harness({ translateDelay = () => 0, speakMs = 0 } = {}) {
 const finals = (out, lang) => out.captions.filter((c) => c.lang === lang && c.final).map((c) => c.text);
 
 test('auto mode: a pause (speech_final) ends the phrase and it gets translated and spoken', async () => {
-  const { out, stt } = harness();
+  const { engine, out, stt } = harness();
   stt().onResult({ text: 'Good morning', isFinal: false, speechFinal: false });
   stt().onResult({ text: 'Good morning team.', isFinal: true, speechFinal: true });
-  await tick(20);
+  await engine.speechChain;
   assert.deepEqual(finals(out, 'en'), ['Good morning team.']);
   assert.equal(finals(out, 'es')[0], 'ES:Good morning team.|ctx=0');
   assert.deepEqual(out.audio, ['voice(ES:Good morning team.|ctx=0)']);
