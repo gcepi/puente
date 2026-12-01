@@ -73,7 +73,7 @@ try {
   }));
   host.on('pageerror', (e) => fail(`host page error: ${e.message}`));
   await host.goto(`${BASE}/host`);
-  await host.click('button[type=submit]');
+  await host.click('button[value=voice]');
   await host.waitForFunction(() => document.querySelector('#joinUrl')?.textContent.includes('/j/'));
   const joinUrl = (await host.textContent('#joinUrl')).trim();
   const code = new URL(joinUrl).pathname.split('/').at(-1);
@@ -218,7 +218,7 @@ try {
   // A second host window takes over once and the first stops; they must not trade the meeting back and forth.
   const host2 = await hostCtx.newPage();
   await host2.goto(`${BASE}/host`);
-  await host2.click('button[type=submit]');
+  await host2.click('button[value=voice]');
   await host2.waitForFunction((url) => document.querySelector('#joinUrl')?.textContent === url, joinUrl);
   await host.waitForSelector('#takeBack', { timeout: 5000 });
   let flips = 0;
@@ -276,6 +276,18 @@ try {
   await l2.getByText(/Todavía no hay una reunión activa/i).waitFor();
   assert.equal(await l2.locator('#live').isVisible(), false);
   console.log('public entry handles meetings that have not started or have ended');
+  await host.click('button[value=text]');
+  await host.getByText('English replies as text', { exact: true }).waitFor();
+  await l2.click('#joinAudio');
+  await hold(host, '#pttBtn', 1600);
+  await l2.waitForFunction(() => window.__puente.player.stats.seconds > 0);
+  await l2.click('#talkBtn');
+  await host.waitForSelector('#who:text("is replying")');
+  await l2.waitForTimeout(1600);
+  await l2.click('#talkBtn');
+  await host.locator('#enPane').getByText(/What time do you/).waitFor();
+  assert.equal(await host.evaluate(() => window.__puente.player.stats.chunks), 0);
+  console.log('written replies reached host while Spanish audio reached listener');
   if (!process.exitCode) console.log('E2E PASS');
 } catch (e) {
   fail(e.stack || e.message);

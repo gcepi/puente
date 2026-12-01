@@ -18,7 +18,7 @@ const tone = (s) => {
 const sse = (text) =>
   new Response(text.split(' ').map((w, i) => `data: ${JSON.stringify({ choices: [{ delta: { content: (i ? ' ' : '') + w } }] })}\n\n`).join('') + 'data: [DONE]\n\n');
 
-function network({ elevenStatus = 200, transcripts = [] } = {}) {
+function network({ elevenStatus = 200, transcripts = [], translation = 'Buenos días, equipo. Hessel visitará el departamento 204 hoy.' } = {}) {
   const seen = [];
   globalThis.fetch = async (url, opts) => {
     const u = String(url);
@@ -29,7 +29,7 @@ function network({ elevenStatus = 200, transcripts = [] } = {}) {
     if (u.includes('/chat/completions')) {
       const body = JSON.parse(opts.body);
       seen.push({ kind: 'translate', model: body.model, system: body.messages[0].content, input: body.messages[1].content });
-      return sse('Buenos días, equipo. Hessel visitará el departamento 204 hoy.');
+      return sse(translation);
     }
     if (u.includes('elevenlabs.io')) {
       const body = JSON.parse(opts.body);
@@ -46,14 +46,14 @@ function network({ elevenStatus = 200, transcripts = [] } = {}) {
   return seen;
 }
 
-async function turn() {
+async function turn(direction, options) {
   const out = { cues: [], audio: 0, errors: [], captions: [] };
   const engine = createEngine('turn', {
     caption: (c) => out.captions.push(c),
     cue: (c) => out.cues.push(c),
     audio: (b) => (out.audio += b.length),
     error: (e) => out.errors.push(e),
-  });
+  }, direction, options);
   engine.audio(tone(2));
   engine.flush();
   await engine.chain;
@@ -132,4 +132,17 @@ test('ElevenLabs refuses (bad voice ID, key, credits): OpenAI voice takes over a
   assert.equal(out.errors.length, 1);
   assert.match(out.errors[0], /ElevenLabs voice failed .*used the OpenAI voice/);
   assert.ok(out.audio > 0);
+});
+
+test('written replies stream English captions and make zero voice requests', async () => {
+  const seen = network({ transcripts: ['Hay una fuga.'], translation: 'There is a leak.' });
+  const out = await turn('es-en', { captionsOnly: true });
+  assert.deepEqual(out.errors, []);
+  assert.deepEqual(seen.map((s) => s.kind), ['stt', 'translate']);
+  const english = out.captions.filter((c) => c.lang === 'en');
+  assert.ok(english.some((c) => !c.final && c.text === 'There'));
+  assert.equal(english.at(-1).text, 'There is a leak.');
+  assert.ok(english.at(-1).final);
+  assert.equal(out.audio, 0);
+  assert.deepEqual(out.cues, []);
 });

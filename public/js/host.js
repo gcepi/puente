@@ -56,12 +56,13 @@ async function setup() {
   $('#setupForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     // Unlock English reply audio inside the start gesture, even if the crew speaks first.
-    if (!player.ctx) player.unlock().catch(() => {});
+    const replyOutput = e.submitter?.value || 'voice';
+    if (replyOutput === 'voice' && !player.ctx) player.unlock().catch(() => {});
     $('#setupErr').textContent = '';
     const r = await fetch('/api/rooms', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ engine: sel.value, passcode: $('#passcode').value.trim() }),
+      body: JSON.stringify({ engine: sel.value, replyOutput, passcode: $('#passcode').value.trim() }),
     });
     const body = await r.json();
     if (r.status === 401) {
@@ -154,6 +155,7 @@ function run(s) {
           // Replies play on this screen, so they sync to its audio; the briefing is paced to match the phones.
           reveal[m.lang]?.add(m, m.to === 'host' ? player.startIn() : null);
         } else if (m.t === 'state') {
+          $('#engineName').textContent = m.replyOutput === 'text' ? 'English replies as text' : 'Spoken replies';
           $('#who').textContent = m.floor ? `${m.floor} is replying…` : `${m.listeners} listening`;
           $('#dot').className = `dot ${m.floor || talking ? 'live' : 'online'}`;
         } else if (m.t === 'error') $('#hostErr').textContent = m.message;

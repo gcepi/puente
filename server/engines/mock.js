@@ -37,8 +37,9 @@ function synthVoice(text) {
 }
 
 export class MockEngine {
-  constructor(hooks, direction = 'en-es') {
+  constructor(hooks, direction = 'en-es', captionsOnly = false) {
     this.hooks = hooks;
+    this.captionsOnly = captionsOnly;
     const reply = direction === 'es-en';
     this.script = reply ? REPLIES : SCRIPT;
     [this.src, this.dst] = direction.split('-');
@@ -82,6 +83,10 @@ export class MockEngine {
     this.hooks.caption({ lang: this.src, id, text: heard, final: true });
     const t = translated.split(' ');
     const target = full ? translated : `${t.slice(0, Math.ceil(t.length / 2)).join(' ')}…`;
+    if (this.captionsOnly) {
+      this.hooks.caption({ lang: this.dst, id, text: target, final: true });
+      return;
+    }
     // Like the real engine: one cue per sentence with its audio length, then the audio, then an end marker.
     setTimeout(() => {
       const pcm = synthVoice(target);

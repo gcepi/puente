@@ -107,7 +107,7 @@ export class PipelineEngine {
     this.speechChain = this.speechChain
       .then(async () => {
         const es = await translation;
-        if (es) await this.deps.speak(es, (buf) => this.hooks.audio(buf));
+        if (es) await this.deps.speak?.(es, (buf) => this.hooks.audio(buf));
       })
       .catch((e) => this.hooks.error(`Voice: ${e.message}`));
   }

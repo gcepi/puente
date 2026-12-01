@@ -108,12 +108,17 @@ const server = http.createServer(async (req, res) => {
       return json(res, 401, { error: 'Wrong passcode' });
     }
     const engine = ENGINES.includes(body.engine) ? body.engine : config.engine;
-    const room = createRoom(engine);
+    const replyOutput = body.replyOutput ?? 'voice';
+    if (!['voice', 'text'].includes(replyOutput) || (engine === 'openai-translate' && replyOutput === 'text')) {
+      return json(res, 400, { error: 'Unsupported reply output for this engine.' });
+    }
+    const room = createRoom(engine, replyOutput);
+    if (!room) return json(res, 409, { error: 'End the active group meeting before switching reply modes.' });
     const joinBase = config.publicUrl ? config.publicUrl.replace(/\/$/, '') : requestOrigin(req);
     const joinUrl = `${joinBase}/j/${room.code}`;
     const qrSvg = await QRCode.toString(joinUrl, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
     if (soloAccess.available) res.setHeader('set-cookie', soloAccess.grant(requestOrigin(req).startsWith('https://')));
-    return json(res, 200, { code: room.code, hostToken: room.hostToken, joinUrl, qrSvg, engine: room.engineName });
+    return json(res, 200, { code: room.code, hostToken: room.hostToken, joinUrl, qrSvg, engine: room.engineName, replyOutput: room.replyOutput });
   }
 
   const tm = p.match(/^\/api\/rooms\/(\d{3})\/transcript$/);
